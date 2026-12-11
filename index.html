@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>Dompetku - Keuangan Pribadi</title>
+<style>
+:root{
+  --bg:#f3f5f4; --card:#fff; --text:#16211f; --muted:#5d6b68; --line:#dde4e2;
+  --brand:#0f766e; --on-brand:#fff; --in:#15803d; --out:#b91c1c; --wait:#a15c07;
+  --wait-bg:#fff8eb; --soft:#eef2f1;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1514; --card:#172120; --text:#e8efed; --muted:#9aaba7; --line:#2a3836;
+    --brand:#2dd4bf; --on-brand:#04201c; --in:#4ade80; --out:#f87171; --wait:#fbbf24;
+    --wait-bg:#241d0e; --soft:#202c2a;
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.45;
+  padding-bottom:calc(32px + env(safe-area-inset-bottom));
+  -webkit-text-size-adjust:100%;
+}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 0 12px;gap:12px}
+h1{font-size:1.25rem}
+h2{font-size:1.05rem;margin-bottom:12px}
+button,input,select{font:inherit;color:inherit}
+button{
+  min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;
+  background:var(--card);cursor:pointer;font-weight:600;touch-action:manipulation;
+}
+button:active{transform:scale(.98)}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.primary{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.danger{color:var(--out)}
+.block{width:100%;min-height:48px}
+.small{font-size:.85rem}
+.muted{color:var(--muted)}
+
+/* Ringkasan */
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;min-width:0}
+.stat .label{font-size:.82rem;color:var(--muted)}
+.stat .value{font-size:1.1rem;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stat.balance{grid-column:1/-1;background:#101b19;border:2px solid var(--st,#33504a);color:#e8efed;padding:20px}
+.balance.red{--st:#ff6b6b} .balance.yellow{--st:#facc15} .balance.green{--st:#4ade80}
+.stat.balance .label{color:inherit;opacity:.85}
+.stat.balance .value{font-size:clamp(1.7rem,8vw,2.4rem);color:var(--st)}
+.balance button{margin-top:12px;background:transparent;border-color:#5b7771;color:#e8efed}
+.stat.waiting{grid-column:1/-1;background:var(--wait-bg);border:2px dashed var(--wait)}
+.stat.waiting .value{color:var(--wait)}
+.item.wish{border:2px solid var(--st);border-left-width:8px;border-radius:12px;padding:12px;margin-top:10px}
+.wish.red{--st:#dc2626;--on:#fff} .wish.yellow{--st:#facc15;--on:#1c1600} .wish.green{--st:#15803d;--on:#fff}
+.status{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:99px;background:var(--st);color:var(--on);font-size:.8rem;font-weight:700}
+.legend{margin-bottom:4px}
+.wish .actions .primary{flex-basis:100%}
+.wish .actions button:not(.primary){flex:1}
+.tabs button{font-size:.85rem}
+.in{color:var(--in)} .out{color:var(--out)}
+
+/* Tab HP */
+.tabs,.seg{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:12px}
+.tabs button,.seg button{flex:1;border:0;background:transparent;color:var(--muted);padding:8px 6px}
+.tabs button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--card);color:var(--text);box-shadow:0 1px 3px #0002}
+.tabs{position:sticky;top:8px;z-index:5;margin-bottom:12px;box-shadow:0 0 0 1px var(--line)}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
+.col{min-width:0}
+label{display:block;font-size:.85rem;font-weight:600;margin:12px 0 4px}
+input{
+  width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+  background:var(--card);font-size:16px;-webkit-appearance:none;appearance:none;
+}
+input[type=date]{min-width:0;text-align:left}
+.money{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;padding-left:12px;font-weight:700}
+.money:focus-within{outline:3px solid var(--brand)}
+.money input{border:0;outline:0;background:transparent;font-size:1.3rem;font-weight:700;padding-left:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{min-height:36px;padding:4px 12px;border-radius:99px;font-weight:500;font-size:.85rem}
+form .block{margin-top:16px}
+
+.list{list-style:none}
+.item{padding:12px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.row > div:first-child{min-width:0;overflow-wrap:anywhere}
+.title{font-weight:600}
+.amount{font-weight:700;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.actions .primary{flex:1 1 130px}
+.badge{display:inline-block;font-size:.75rem;font-weight:700;border-radius:99px;padding:1px 8px;background:var(--soft);margin-top:4px}
+.badge.late{color:var(--out)} .badge.soon{color:var(--wait)}
+.del{min-width:44px;padding:0;border:0;background:transparent;color:var(--muted);font-size:1.2rem}
+.empty{text-align:center;color:var(--muted);padding:24px 8px;font-size:.9rem}
+.seg{margin-bottom:8px}
+
+dialog{
+  margin:auto;width:min(440px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;
+  border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--card);color:var(--text);
+}
+dialog::backdrop{background:#0008}
+.stack{display:grid;gap:8px;margin-top:16px}
+.toast{
+  position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:440px;margin:0 auto;
+  background:var(--text);color:var(--bg);border-radius:12px;padding:8px 8px 8px 16px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:20;min-height:56px;
+}
+.toast button{background:transparent;color:inherit;border-color:currentColor}
+.warn{background:var(--wait-bg);border:1px solid var(--wait);border-radius:12px;padding:12px;margin-bottom:12px;font-size:.9rem}
+
+@media (min-width:820px){
+  .summary{grid-template-columns:repeat(3,1fr)}
+  .stat.balance{grid-column:1/-1}
+  .stat.waiting{grid-column:auto}
+  .tabs{display:none}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  .col{display:block!important}
+}
+@media (min-width:1100px){
+  .wrap{max-width:1240px}
+  .cols{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>💰 Dompetku</h1>
+    <button type="button" id="btnData">Backup &amp; Data</button>
+  </header>
+
+  <div class="warn" id="storageWarn" role="alert" hidden></div>
+
+  <section class="summary" aria-label="Ringkasan saldo">
+    <div class="stat balance" id="balanceCard">
+      <div class="label">Saldo Saat Ini</div>
+      <div class="value" id="sBalance">Rp 0</div>
+      <div class="small" id="sStatus"></div>
+      <button type="button" id="btnLimit">Atur batas saldo</button>
+    </div>
+    <div class="stat"><div class="label">▲ Total Pemasukan</div><div class="value in" id="sIn">Rp 0</div></div>
+    <div class="stat"><div class="label">▼ Total Pengeluaran</div><div class="value out" id="sOut">Rp 0</div></div>
+    <div class="stat waiting">
+      <div class="label">⏳ Akan Masuk (belum masuk saldo)</div>
+      <div class="value" id="sWait">Rp 0</div>
+      <div class="small muted" id="sWaitInfo"></div>
+    </div>
+  </section>
+
+  <nav class="tabs" aria-label="Pilih bagian">
+    <button type="button" data-tab="tx" aria-pressed="true">Transaksi</button>
+    <button type="button" data-tab="inc" aria-pressed="false">Akan Masuk <span id="tabCount"></span></button>
+    <button type="button" data-tab="wish" aria-pressed="false">Ingin Dibeli <span id="wishCount"></span></button>
+  </nav>
+
+  <main class="cols">
+    <div class="col" id="col-tx">
+      <section class="card">
+        <h2>Catat Transaksi</h2>
+        <form id="txForm" autocomplete="off">
+          <div class="seg" role="group" aria-label="Jenis transaksi">
+            <button type="button" data-type="expense" aria-pressed="true">Pengeluaran</button>
+            <button type="button" data-type="income" aria-pressed="false">Pemasukan</button>
+          </div>
+          <label for="txAmount">Nominal</label>
+          <div class="money">Rp<input id="txAmount" data-money inputmode="numeric" placeholder="0" required></div>
+          <label for="txNote">Kategori / catatan</label>
+          <input id="txNote" maxlength="80" placeholder="Contoh: Makan siang" required>
+          <div class="chips" id="chips"></div>
+          <label for="txDate">Tanggal</label>
+          <input id="txDate" type="date" required>
+          <button class="primary block" id="txSubmit">Simpan Pengeluaran</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Riwayat</h2>
+        <div class="seg" role="group" aria-label="Filter riwayat">
+          <button type="button" data-filter="all" aria-pressed="true">Semua</button>
+          <button type="button" data-filter="income" aria-pressed="false">Pemasukan</button>
+          <button type="button" data-filter="expense" aria-pressed="false">Pengeluaran</button>
+        </div>
+        <ul class="list" id="txList"></ul>
+      </section>
+    </div>
+
+    <div class="col" id="col-inc" hidden>
+      <section class="card">
+        <h2>Catat Uang Akan Masuk</h2>
+        <form id="incForm" autocomplete="off">
+          <label for="incName">Nama / sumber</label>
+          <input id="incName" maxlength="60" placeholder="Contoh: Budi, Proyek website, THR" required>
+          <label for="incAmount">Nominal</label>
+          <div class="money">Rp<input id="incAmount" data-money inputmode="numeric" placeholder="0" required></div>
+          <label for="incDate">Estimasi tanggal cair</label>
+          <input id="incDate" type="date" required>
+          <label for="incNote">Catatan (opsional)</label>
+          <input id="incNote" maxlength="140" placeholder="Contoh: sisa pembayaran 50%">
+          <button class="primary block">Tambahkan</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Menunggu Diterima</h2>
+        <ul class="list" id="incList"></ul>
+      </section>
+    </div>
+
+    <div class="col" id="col-wish" hidden>
+      <section class="card">
+        <h2>Ingin Dibeli</h2>
+        <form id="wishForm" autocomplete="off">
+          <label for="wishName">Nama barang</label>
+          <input id="wishName" maxlength="60" placeholder="Contoh: Sepatu, HP baru" required>
+          <label for="wishAmount">Harga</label>
+          <div class="money">Rp<input id="wishAmount" data-money inputmode="numeric" placeholder="0" required></div>
+          <label for="wishNote">Catatan (opsional)</label>
+          <input id="wishNote" maxlength="140">
+          <button class="primary block">Tambahkan</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Daftar Keinginan</h2>
+        <p class="small muted legend" id="wishLegend"></p>
+        <ul class="list" id="wishList"></ul>
+      </section>
+    </div>
+  </main>
+</div>
+
+<dialog id="editDialog" aria-labelledby="editTitle">
+  <h2 id="editTitle">Edit</h2>
+  <form id="editForm" autocomplete="off">
+    <label for="edName">Nama</label>
+    <input id="edName" maxlength="60" required>
+    <label for="edAmount">Nominal</label>
+    <div class="money">Rp<input id="edAmount" data-money inputmode="numeric" required></div>
+    <div id="edDateBox">
+      <label for="edDate">Estimasi tanggal cair</label>
+      <input id="edDate" type="date" required>
+    </div>
+    <label for="edNote">Catatan (opsional)</label>
+    <input id="edNote" maxlength="140">
+    <div class="stack">
+      <button class="primary block">Simpan Perubahan</button>
+      <button type="button" data-close>Batal</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="limitDialog" aria-labelledby="limitTitle">
+  <h2 id="limitTitle">Batas Saldo</h2>
+  <p class="small muted">Uang minimal yang ingin selalu Anda sisakan. Isi 0 jika tidak ingin memakai batas.</p>
+  <form id="limitForm" autocomplete="off">
+    <label for="limitAmount">Batas saldo</label>
+    <div class="money">Rp<input id="limitAmount" data-money inputmode="numeric" placeholder="0"></div>
+    <div class="stack">
+      <button class="primary block">Simpan Batas</button>
+      <button type="button" data-close>Batal</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dataDialog" aria-labelledby="dataTitle">
+  <h2 id="dataTitle">Backup &amp; Data</h2>
+  <p class="small muted">Data hanya tersimpan di browser perangkat ini. Backup secara berkala, karena data bisa hilang jika data situs/browser dihapus.</p>
+  <p class="small" id="lastBackup"></p>
+  <div class="stack">
+    <button type="button" class="primary block" id="btnExport">⬇ Export / Backup JSON</button>
+    <button type="button" class="block" id="btnImport">⬆ Import / Restore JSON</button>
+    <button type="button" class="block danger" id="btnReset">Reset semua data</button>
+    <button type="button" data-close>Tutup</button>
+  </div>
+  <input type="file" id="fileInput" accept=".json,application/json,text/plain" hidden>
+</dialog>
+
+<dialog id="askDialog" aria-labelledby="askTitle">
+  <h2 id="askTitle"></h2>
+  <p id="askText"></p>
+  <div class="stack" id="askButtons"></div>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden>
+  <span id="toastText"></span>
+  <button type="button" id="toastUndo">Urungkan</button>
+</div>
+
+<script>
+(() => {
+'use strict';
+const KEY = 'dompetku:v1';
+const MAX = 1e13;
+const CHIPS = {
+  expense: ['Makan', 'Transportasi', 'Belanja', 'Tagihan', 'Pulsa & Internet', 'Hiburan', 'Kesehatan'],
+  income: ['Gaji', 'Bonus', 'Proyek', 'Usaha', 'Hadiah', 'Saldo Awal']
+};
+const $ = id => document.getElementById(id);
+const empty = () => ({ transactions: [], incoming: [], wishlist: [], limit: 0, limitUpdatedAt: 0, lastBackup: null });
+
+/* ---------- Util ---------- */
+const nf = new Intl.NumberFormat('id-ID');
+const rp = n => (n < 0 ? '−' : '') + 'Rp ' + nf.format(Math.abs(n));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
+const pad = n => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const toDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const fmtDate = s => toDate(s).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+const parseMoney = s => Number(String(s).replace(/\D/g, ''));
+const sum = list => list.reduce((a, x) => a + x.amount, 0);
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function btn(text, cls, onClick) {
+  const b = el('button', cls, text);
+  b.type = 'button';
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+/* ---------- Validasi & penyimpanan ---------- */
+const validDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(toDate(s));
+const validAmount = n => Number.isSafeInteger(n) && n > 0 && n <= MAX;
+const str = (v, max) => typeof v === 'string' ? v.slice(0, max) : '';
+
+function cleanIncoming(x) {
+  if (!x || typeof x.id !== 'string' || !validAmount(x.amount) || !validDate(x.date)) return null;
+  return { id: x.id, name: str(x.name, 60), note: str(x.note, 140), amount: x.amount, date: x.date,
+           updatedAt: Number(x.updatedAt) || 0 };
+}
+function cleanWish(x) {
+  if (!x || typeof x.id !== 'string' || !validAmount(x.amount)) return null;
+  return { id: x.id, name: str(x.name, 60), note: str(x.note, 140), amount: x.amount,
+           updatedAt: Number(x.updatedAt) || 0 };
+}
+function cleanTx(x) {
+  if (!x || typeof x.id !== 'string' || !validAmount(x.amount) || !validDate(x.date)) return null;
+  if (x.type !== 'income' && x.type !== 'expense') return null;
+  const t = { id: x.id, type: x.type, amount: x.amount, note: str(x.note, 220), date: x.date,
+              createdAt: Number(x.createdAt) || 0 };
+  const from = cleanIncoming(x.from);
+  if (from) t.from = from;
+  const wish = cleanWish(x.wish);
+  if (wish) t.wish = wish;
+  return t;
+}
+/* Lempar error jika strukturnya bukan backup yang sah; item rusak dihitung di "skipped". */
+function parseData(raw) {
+  const o = JSON.parse(raw);
+  if (!o || !Array.isArray(o.transactions) || !Array.isArray(o.incoming)) throw new Error('format');
+  const transactions = o.transactions.map(cleanTx).filter(Boolean);
+  const incoming = o.incoming.map(cleanIncoming).filter(Boolean);
+  const rawWish = Array.isArray(o.wishlist) ? o.wishlist : []; // backup lama belum punya wishlist
+  const wishlist = rawWish.map(cleanWish).filter(Boolean);
+  return {
+    data: { transactions, incoming, wishlist,
+            limit: validAmount(o.limit) ? o.limit : 0, limitUpdatedAt: Number(o.limitUpdatedAt) || 0,
+            lastBackup: typeof o.lastBackup === 'string' ? o.lastBackup : null },
+    skipped: o.transactions.length + o.incoming.length + rawWish.length
+             - transactions.length - incoming.length - wishlist.length
+  };
+}
+
+function warn(msg) { $('storageWarn').textContent = msg; $('storageWarn').hidden = false; }
+
+function load() {
+  let raw = null;
+  try { raw = localStorage.getItem(KEY); }
+  catch { warn('Browser ini memblokir penyimpanan. Data akan hilang saat halaman ditutup. Coba buka tanpa mode privat.'); }
+  if (!raw) return empty();
+  try {
+    const result = parseData(raw);
+    if (result.skipped) keepCopy(raw);
+    return result.data;
+  } catch {
+    keepCopy(raw);
+    return empty();
+  }
+}
+function keepCopy(raw) {
+  try { localStorage.setItem(KEY + ':rusak:' + Date.now(), raw); } catch {}
+  warn('Sebagian data tersimpan tidak terbaca. Salinan aslinya disimpan di browser dan tidak dihapus.');
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch { warn('Gagal menyimpan! Penyimpanan penuh atau diblokir. Segera Export data Anda.'); }
+}
+let state = load();
+let filter = 'all', txType = 'expense', editing = null, undoState = null, toastTimer;
+
+function commit() { save(); render(); }
+const balanceNow = () => sum(state.transactions.filter(t => t.type === 'income'))
+                       - sum(state.transactions.filter(t => t.type === 'expense'));
+
+/* ---------- Tampilan ---------- */
+function render() {
+  const income = sum(state.transactions.filter(t => t.type === 'income'));
+  const expense = sum(state.transactions.filter(t => t.type === 'expense'));
+  const balance = income - expense;
+  const waiting = sum(state.incoming);
+  $('sBalance').textContent = rp(balance);
+  const [color, status] = balance <= 0 ? ['red', balance < 0 ? 'Saldo minus' : 'Saldo kosong']
+    : balance < state.limit ? ['yellow', 'Di bawah batas'] : ['green', 'Saldo aman'];
+  $('balanceCard').className = 'stat balance ' + color;
+  $('sStatus').textContent = status + (state.limit ? ` · batas ${rp(state.limit)}` : ' · batas belum diatur');
+  $('sIn').textContent = rp(income);
+  $('sOut').textContent = rp(expense);
+  $('sWait').textContent = rp(waiting);
+  const n = state.incoming.length;
+  $('sWaitInfo').textContent = n ? `${n} item · perkiraan saldo jika cair: ${rp(balance + waiting)}` : 'Belum ada';
+  $('tabCount').textContent = n ? `(${n})` : '';
+  renderTx();
+  renderIncoming();
+  renderWishlist(balance);
+}
+
+function wishStatus(price, balance) {
+  const rest = balance - price;
+  if (rest < 0) return ['red', `Uang belum cukup, kurang ${rp(-rest)}`];
+  if (rest === 0) return ['yellow', 'Cukup, tapi uang habis'];
+  if (rest < state.limit) return ['yellow', `Cukup, tapi sisa ${rp(rest)} di bawah batas`];
+  return ['green', `Aman dibeli, sisa ${rp(rest)}`];
+}
+
+function renderWishlist(balance) {
+  const n = state.wishlist.length;
+  $('wishCount').textContent = n ? `(${n})` : '';
+  $('wishLegend').textContent = 'Merah: belum cukup. Kuning: cukup, tapi sisa uang habis atau di bawah batas. ' +
+    'Hijau: cukup dan sisa tetap aman. Tiap barang dihitung sendiri-sendiri dari saldo saat ini.' +
+    (n > 1 ? ` Total semua: ${rp(sum(state.wishlist))}.` : '');
+  const list = $('wishList');
+  list.replaceChildren();
+  if (!n) {
+    list.append(el('li', 'empty', 'Belum ada barang yang ingin dibeli.'));
+    return;
+  }
+  for (const w of state.wishlist) {
+    const [color, label] = wishStatus(w.amount, balance);
+    const li = el('li', 'item wish ' + color), row = el('div', 'row'), left = el('div'), actions = el('div', 'actions');
+    left.append(el('div', 'title', w.name));
+    if (w.note) left.append(el('div', 'small muted', w.note));
+    row.append(left, el('div', 'amount', rp(w.amount)));
+    actions.append(
+      btn('🛒 Sudah Dibeli', 'primary', () => buy(w.id)),
+      btn('Edit', '', () => openEdit('wishlist', w.id)),
+      btn('Hapus', 'danger', () => deleteWish(w.id))
+    );
+    li.append(row, el('span', 'status', label), actions);
+    list.append(li);
+  }
+}
+
+function renderTx() {
+  const list = $('txList');
+  list.replaceChildren();
+  const rows = state.transactions
+    .filter(t => filter === 'all' || t.type === filter)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+  if (!rows.length) {
+    list.append(el('li', 'empty', state.transactions.length
+      ? 'Tidak ada transaksi pada filter ini.'
+      : 'Belum ada transaksi. Mulai dengan mencatat uang yang Anda punya sekarang sebagai Pemasukan "Saldo Awal".'));
+    return;
+  }
+  for (const t of rows) {
+    const li = el('li', 'item'), row = el('div', 'row'), left = el('div'), right = el('div', 'row');
+    left.append(el('div', 'title', t.note), el('div', 'small muted', fmtDate(t.date)));
+    if (t.from) left.append(el('span', 'badge', 'Dari Akan Masuk'));
+    if (t.wish) left.append(el('span', 'badge', 'Dari Ingin Dibeli'));
+    const sign = t.type === 'income' ? '+ ' : '− ';
+    const del = btn('✕', 'del', () => deleteTx(t.id));
+    del.setAttribute('aria-label', 'Hapus ' + t.note);
+    right.append(el('div', 'amount ' + (t.type === 'income' ? 'in' : 'out'), sign + rp(t.amount)), del);
+    right.style.alignItems = 'center';
+    row.append(left, right);
+    li.append(row);
+    list.append(li);
+  }
+}
+
+function dueBadge(date) {
+  const days = Math.round((toDate(date) - toDate(today())) / 864e5);
+  if (days < 0) return ['late', `Lewat ${-days} hari`];
+  if (days === 0) return ['soon', 'Hari ini'];
+  return [days <= 7 ? 'soon' : '', `${days} hari lagi`];
+}
+
+function renderIncoming() {
+  const list = $('incList');
+  list.replaceChildren();
+  if (!state.incoming.length) {
+    list.append(el('li', 'empty', 'Belum ada dana yang ditunggu.'));
+    return;
+  }
+  for (const x of [...state.incoming].sort((a, b) => a.date.localeCompare(b.date))) {
+    const li = el('li', 'item'), row = el('div', 'row'), left = el('div'), actions = el('div', 'actions');
+    left.append(el('div', 'title', x.name));
+    if (x.note) left.append(el('div', 'small', x.note));
+    left.append(el('div', 'small muted', 'Estimasi ' + fmtDate(x.date)));
+    const [cls, label] = dueBadge(x.date);
+    left.append(el('span', 'badge ' + cls, label));
+    row.append(left, el('div', 'amount', rp(x.amount)));
+    actions.append(
+      btn('✓ Sudah Diterima', 'primary', () => receive(x.id)),
+      btn('Edit', '', () => openEdit('incoming', x.id)),
+      btn('Hapus', 'danger', () => deleteIncoming(x.id))
+    );
+    li.append(row, actions);
+    list.append(li);
+  }
+}
+
+/* ---------- Dialog & notifikasi ---------- */
+function ask(title, text, choices) {
+  return new Promise(resolve => {
+    const d = $('askDialog');
+    $('askTitle').textContent = title;
+    $('askText').textContent = text;
+    let answer = null;
+    $('askButtons').replaceChildren(
+      ...choices.map(c => btn(c.label, c.cls || '', () => { answer = c.value; d.close(); })),
+      btn('Batal', '', () => d.close())
+    );
+    d.addEventListener('close', () => resolve(answer), { once: true });
+    d.showModal();
+  });
+}
+function toast(msg, previous) {
+  undoState = previous || null;
+  $('toastText').textContent = msg;
+  $('toastUndo').hidden = !previous;
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').hidden = true; undoState = null; }, 6000);
+}
+const snapshot = () => JSON.stringify(state);
+
+/* ---------- Aksi ---------- */
+function receive(id) {
+  const x = state.incoming.find(i => i.id === id);
+  if (!x) return;
+  const before = snapshot();
+  state.incoming = state.incoming.filter(i => i.id !== id);
+  const txId = 'in-' + x.id; // ID tetap agar tidak dobel saat data digabung
+  if (!state.transactions.some(t => t.id === txId)) {
+    state.transactions.push({
+      id: txId, type: 'income', amount: x.amount, date: today(), createdAt: Date.now(),
+      note: x.note ? `${x.name} - ${x.note}` : x.name, from: x
+    });
+  }
+  commit();
+  toast(`${rp(x.amount)} masuk ke saldo`, before);
+}
+
+async function buy(id) {
+  const w = state.wishlist.find(i => i.id === id);
+  if (!w) return;
+  const rest = balanceNow() - w.amount;
+  const warning = rest < 0 ? ` Perhatian: uang belum cukup, saldo akan minus ${rp(-rest)}.` : ` Sisa saldo: ${rp(rest)}.`;
+  if (!await ask('Catat sebagai sudah dibeli?', `${w.name} (${rp(w.amount)}).${warning}`,
+      [{ label: 'Ya, catat pengeluaran', cls: 'primary', value: true }])) return;
+  const before = snapshot();
+  state.wishlist = state.wishlist.filter(i => i.id !== id);
+  const txId = 'buy-' + w.id;
+  if (!state.transactions.some(t => t.id === txId)) {
+    state.transactions.push({ id: txId, type: 'expense', amount: w.amount, date: today(), createdAt: Date.now(),
+                              note: w.name, wish: w });
+  }
+  commit();
+  toast(`${w.name} dicatat sebagai pengeluaran`, before);
+}
+
+async function deleteWish(id) {
+  const w = state.wishlist.find(i => i.id === id);
+  if (!w) return;
+  if (!await ask('Hapus dari daftar?', `${w.name} (${rp(w.amount)})`,
+      [{ label: 'Ya, hapus', cls: 'danger', value: true }])) return;
+  const before = snapshot();
+  state.wishlist = state.wishlist.filter(i => i.id !== id);
+  commit();
+  toast('Barang dihapus', before);
+}
+
+async function deleteTx(id) {
+  const t = state.transactions.find(i => i.id === id);
+  if (!t) return;
+  const extra = t.from ? ' Item ini akan kembali ke daftar Akan Masuk.'
+    : t.wish ? ' Barang ini akan kembali ke daftar Ingin Dibeli.' : '';
+  if (!await ask('Hapus transaksi?', `${t.note} (${rp(t.amount)}).${extra}`,
+      [{ label: 'Ya, hapus', cls: 'danger', value: true }])) return;
+  const before = snapshot();
+  state.transactions = state.transactions.filter(i => i.id !== id);
+  if (t.from && !state.incoming.some(i => i.id === t.from.id)) {
+    state.incoming.push({ ...t.from, updatedAt: Date.now() });
+  }
+  if (t.wish && !state.wishlist.some(i => i.id === t.wish.id)) {
+    state.wishlist.push({ ...t.wish, updatedAt: Date.now() });
+  }
+  commit();
+  toast('Transaksi dihapus', before);
+}
+
+async function deleteIncoming(id) {
+  const x = state.incoming.find(i => i.id === id);
+  if (!x) return;
+  if (!await ask('Hapus dana akan masuk?', `${x.name} (${rp(x.amount)})`,
+      [{ label: 'Ya, hapus', cls: 'danger', value: true }])) return;
+  const before = snapshot();
+  state.incoming = state.incoming.filter(i => i.id !== id);
+  commit();
+  toast('Item dihapus', before);
+}
+
+function openEdit(listName, id) {
+  const x = state[listName].find(i => i.id === id);
+  if (!x) return;
+  editing = { listName, id };
+  const dated = listName === 'incoming';
+  $('editTitle').textContent = dated ? 'Edit Uang Akan Masuk' : 'Edit Barang';
+  $('edDateBox').hidden = !dated;
+  $('edDate').disabled = !dated;
+  $('edDate').value = dated ? x.date : '';
+  $('edName').value = x.name;
+  $('edAmount').value = nf.format(x.amount);
+  $('edNote').value = x.note;
+  $('editDialog').showModal();
+}
+
+/* Ambil & periksa nilai form; tampilkan pesan bawaan browser jika tidak sah. */
+function readFields(textInput, amountInput) {
+  const text = textInput.value.trim();
+  const amount = parseMoney(amountInput.value);
+  const fail = (input, msg) => { input.setCustomValidity(msg); input.reportValidity(); return null; };
+  if (!text) return fail(textInput, 'Wajib diisi');
+  if (!validAmount(amount)) return fail(amountInput, 'Isi nominal lebih dari 0 (maksimal 10 triliun)');
+  return { text, amount };
+}
+
+/* ---------- Form ---------- */
+function setType(type) {
+  txType = type;
+  document.querySelectorAll('[data-type]').forEach(b => b.setAttribute('aria-pressed', b.dataset.type === type));
+  $('txSubmit').textContent = type === 'income' ? 'Simpan Pemasukan' : 'Simpan Pengeluaran';
+  $('chips').replaceChildren(...CHIPS[type].map(c => btn(c, '', () => {
+    $('txNote').value = c;
+    $('txNote').setCustomValidity('');
+  })));
+}
+document.querySelectorAll('[data-type]').forEach(b => b.addEventListener('click', () => setType(b.dataset.type)));
+
+$('txForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = readFields($('txNote'), $('txAmount'));
+  if (!v || !validDate($('txDate').value)) return;
+  state.transactions.push({ id: uid(), type: txType, amount: v.amount, note: v.text,
+                            date: $('txDate').value, createdAt: Date.now() });
+  $('txAmount').value = $('txNote').value = '';
+  commit();
+  toast(`${txType === 'income' ? 'Pemasukan' : 'Pengeluaran'} ${rp(v.amount)} disimpan`);
+});
+
+$('incForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = readFields($('incName'), $('incAmount'));
+  if (!v || !validDate($('incDate').value)) return;
+  state.incoming.push({ id: uid(), name: v.text, amount: v.amount, date: $('incDate').value,
+                        note: $('incNote').value.trim(), updatedAt: Date.now() });
+  e.target.reset();
+  $('incDate').value = today();
+  commit();
+  toast(`${rp(v.amount)} ditambahkan ke Akan Masuk`);
+});
+
+$('editForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = readFields($('edName'), $('edAmount'));
+  const dated = editing.listName === 'incoming';
+  if (!v || (dated && !validDate($('edDate').value))) return;
+  const x = state[editing.listName].find(i => i.id === editing.id);
+  if (x) {
+    Object.assign(x, { name: v.text, amount: v.amount, note: $('edNote').value.trim(), updatedAt: Date.now() });
+    if (dated) x.date = $('edDate').value;
+  }
+  $('editDialog').close();
+  commit();
+});
+
+$('wishForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = readFields($('wishName'), $('wishAmount'));
+  if (!v) return;
+  state.wishlist.push({ id: uid(), name: v.text, amount: v.amount, note: $('wishNote').value.trim(), updatedAt: Date.now() });
+  e.target.reset();
+  commit();
+  toast(`${v.text} ditambahkan ke Ingin Dibeli`);
+});
+
+$('btnLimit').addEventListener('click', () => {
+  $('limitAmount').value = state.limit ? nf.format(state.limit) : '';
+  $('limitDialog').showModal();
+});
+$('limitForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const n = parseMoney($('limitAmount').value);
+  if (n !== 0 && !validAmount(n)) {
+    $('limitAmount').setCustomValidity('Maksimal 10 triliun');
+    $('limitAmount').reportValidity();
+    return;
+  }
+  state.limit = n;
+  state.limitUpdatedAt = Date.now();
+  $('limitDialog').close();
+  commit();
+});
+
+document.addEventListener('input', e => {
+  const i = e.target;
+  if (!i.setCustomValidity) return;
+  i.setCustomValidity('');
+  if (!i.hasAttribute('data-money')) return;
+  // Format ribuan sambil mengetik, posisi kursor tetap dipertahankan
+  const digitsBefore = i.value.slice(0, i.selectionStart).replace(/\D/g, '').length;
+  const digits = i.value.replace(/\D/g, '').slice(0, 14);
+  i.value = digits ? nf.format(Number(digits)) : '';
+  let pos = 0, seen = 0;
+  while (pos < i.value.length && seen < digitsBefore) if (/\d/.test(i.value[pos++])) seen++;
+  i.setSelectionRange(pos, pos);
+});
+
+/* ---------- Navigasi & filter ---------- */
+document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-tab]').forEach(o => o.setAttribute('aria-pressed', o === b));
+  $('col-tx').hidden = b.dataset.tab !== 'tx';
+  $('col-inc').hidden = b.dataset.tab !== 'inc';
+  $('col-wish').hidden = b.dataset.tab !== 'wish';
+}));
+document.querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', () => {
+  filter = b.dataset.filter;
+  document.querySelectorAll('[data-filter]').forEach(o => o.setAttribute('aria-pressed', o === b));
+  renderTx();
+}));
+document.querySelectorAll('[data-close]').forEach(b =>
+  b.addEventListener('click', () => b.closest('dialog').close()));
+$('toastUndo').addEventListener('click', () => {
+  if (!undoState) return;
+  state = JSON.parse(undoState);
+  commit();
+  toast('Dibatalkan');
+});
+
+/* ---------- Backup, restore, reset ---------- */
+function showLastBackup() {
+  $('lastBackup').textContent = state.lastBackup
+    ? 'Backup terakhir: ' + new Date(state.lastBackup).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
+    : 'Belum pernah backup.';
+}
+$('btnData').addEventListener('click', () => { showLastBackup(); $('dataDialog').showModal(); });
+
+$('btnExport').addEventListener('click', () => {
+  state.lastBackup = new Date().toISOString();
+  save();
+  const blob = new Blob([JSON.stringify({ app: 'dompetku', version: 1, ...state }, null, 2)], { type: 'application/json' });
+  const a = el('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `dompetku-backup-${today()}.json`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  showLastBackup();
+});
+
+$('btnImport').addEventListener('click', () => $('fileInput').click());
+$('fileInput').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  let result;
+  try { result = parseData(await file.text()); }
+  catch {
+    $('dataDialog').close();
+    toast('Gagal: file bukan backup Dompetku yang sah');
+    return;
+  }
+  const d = result.data;
+  $('dataDialog').close();
+  const mode = await ask('Import data',
+    `File berisi ${d.transactions.length} transaksi, ${d.incoming.length} dana akan masuk, dan ${d.wishlist.length} barang ingin dibeli.` +
+    (result.skipped ? ` ${result.skipped} item rusak akan dilewati.` : ''),
+    [{ label: 'Gabungkan dengan data di sini', cls: 'primary', value: 'merge' },
+     { label: 'Ganti semua data di sini', cls: 'danger', value: 'replace' }]);
+  if (!mode) return;
+  const before = snapshot();
+  state = mode === 'replace' ? d : merge(state, d);
+  commit();
+  toast('Data berhasil diimport', before);
+});
+
+function merge(here, other) {
+  const tx = new Map(here.transactions.map(t => [t.id, t]));
+  for (const t of other.transactions) tx.set(t.id, t);
+  const inc = new Map(here.incoming.map(x => [x.id, x]));
+  for (const x of other.incoming) {
+    const old = inc.get(x.id);
+    if (!old || x.updatedAt > old.updatedAt) inc.set(x.id, x);
+  }
+  for (const id of inc.keys()) if (tx.has('in-' + id)) inc.delete(id); // sudah diterima
+  const wish = new Map(here.wishlist.map(w => [w.id, w]));
+  for (const w of other.wishlist) {
+    const old = wish.get(w.id);
+    if (!old || w.updatedAt > old.updatedAt) wish.set(w.id, w);
+  }
+  for (const id of wish.keys()) if (tx.has('buy-' + id)) wish.delete(id); // sudah dibeli
+  const lim = other.limitUpdatedAt > here.limitUpdatedAt ? other : here;
+  return { transactions: [...tx.values()], incoming: [...inc.values()], wishlist: [...wish.values()],
+           limit: lim.limit, limitUpdatedAt: lim.limitUpdatedAt, lastBackup: here.lastBackup };
+}
+
+$('btnReset').addEventListener('click', async () => {
+  $('dataDialog').close();
+  if (!await ask('Reset semua data?',
+      `${state.transactions.length} transaksi, ${state.incoming.length} dana akan masuk, ${state.wishlist.length} barang ingin dibeli, dan batas saldo akan dihapus. Sebaiknya Export dulu.`,
+      [{ label: 'Ya, hapus semuanya', cls: 'danger', value: true }])) return;
+  const before = snapshot();
+  state = empty();
+  commit();
+  toast('Semua data dihapus', before);
+});
+
+// Sinkron jika aplikasi dibuka di beberapa tab sekaligus
+window.addEventListener('storage', e => {
+  if (e.key !== KEY && e.key !== null) return;
+  state = load();
+  undoState = null;
+  $('toast').hidden = true;
+  render();
+});
+
+setType('expense');
+$('txDate').value = $('incDate').value = today();
+render();
+})();
+</script>
+</body>
+</html>
